@@ -1,0 +1,70 @@
+# ============================================================
+# cisco-branch-iac-demo — .gitignore
+# ============================================================
+
+# ---- Secrets & Environment ----
+.env
+.env.local
+.env.*.local
+*.secrets.yml
+!*.secrets.example.yml
+.ionos.ini
+
+# ---- TLS / SSH ----
+cert.pem
+key.pem
+*.pem
+*.key
+*.crt
+!**/example*.pem
+ssh_keys/
+
+# ---- Terraform ----
+**/.terraform/
+**/.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+terraform/terraform.tfstate.d/
+*.tfvars
+!*.tfvars.example
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# ---- Ansible ----
+ansible-deployment/inventory.ini
+ansible-deployment/.vault_pass
+*.retry
+.ansible/
+
+# ---- Dashboard runtime ----
+.job_state.json
+.job_logs/
+.cert_tmp/
+__pycache__/
+*.pyc
+*.pyo
+infra-env/
+venv/
+.venv/
+
+# ---- OS / Editor ----
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ---- Logs ----
+*.log
+logs/
+
+# ---- Tests ----
+.pytest_cache/
+.coverage
+htmlcov/

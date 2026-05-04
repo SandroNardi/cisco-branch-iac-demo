@@ -1,0 +1,66 @@
+# ============================================================
+# BRANCH SCHEMA REFERENCE
+# ============================================================
+metadata:
+  name: string
+  display_name: string
+  location: string
+  timezone: string
+  owner: string
+
+meraki:
+  network_name: string
+  network_tags: list[string]
+  product_types: list[string]
+
+network:
+  supernet: cidr
+  vlans:
+    <vlan_name>:
+      id: int
+      subnet: cidr
+      appliance_ip: ip
+      dhcp_enabled: bool
+      dns_mode: "upstream" | "google_dns" | "custom"
+
+wireless:
+  ssids:
+    - number: int (0-14)
+      name: string
+      enabled: bool
+      auth_mode: "open" | "psk" | "8021x-radius"
+      vlan_id: int
+      visible: bool
+
+auto_vpn:
+  mode: "spoke" | "hub" | "none"
+  subnets_to_advertise: list[cidr]
+
+proxmox:
+  vmid_base: int
+  storage: string
+  bridge: string
+  vlan_tag: int
+
+services:
+  dns_primary:   { enabled: bool, ip: ip, vlan: string }
+  dns_secondary: { enabled: bool, ip: ip, vlan: string }
+  proxy:         { enabled: bool, ip: ip, vlan: string }
+  fileserver:    { enabled: bool, ip: ip, vlan: string }
+  radius:        { enabled: bool, ip: ip, vlan: string }
+  intranet:      { enabled: bool, ip: ip, vlan: string }
+  web_public:    { enabled: bool, ip: ip, vlan: string }
+
+public_exposure:
+  enabled: bool
+  public_hostname: string
+  nat_rule:
+    type: "1to1" | "port_forward"
+    public_port: int
+    internal_port: int
+    protocol: "tcp" | "udp"
+    target_service: string
+
+firewall_policy:
+  template: "standard_branch" | "strict" | "open"
+  custom_rules: list

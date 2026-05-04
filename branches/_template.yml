@@ -1,0 +1,53 @@
+metadata:
+  name: TEMPLATE
+  display_name: "Template Branch"
+  location: "City, Country"
+  timezone: "Europe/Rome"
+  owner: "you@bitpath.it"
+
+meraki:
+  network_name: "Branch-TEMPLATE"
+  network_tags: ["branch", "demo"]
+  product_types: ["appliance", "wireless"]
+
+network:
+  supernet: "10.99.0.0/16"
+  vlans:
+    corporate: { id: 10, subnet: "10.99.10.0/24", appliance_ip: "10.99.10.1", dhcp_enabled: true, dns_mode: "upstream" }
+    guest:     { id: 20, subnet: "10.99.20.0/24", appliance_ip: "10.99.20.1", dhcp_enabled: true, dns_mode: "google_dns" }
+    servers:   { id: 30, subnet: "10.99.30.0/24", appliance_ip: "10.99.30.1", dhcp_enabled: true, dns_mode: "upstream" }
+    dmz:       { id: 40, subnet: "10.99.40.0/24", appliance_ip: "10.99.40.1", dhcp_enabled: true, dns_mode: "google_dns" }
+
+wireless:
+  ssids:
+    - { number: 0, name: "Corp-Employee-TEMPLATE", enabled: true, auth_mode: "open", vlan_id: 10, visible: true }
+    - { number: 1, name: "Corp-Guest-TEMPLATE",    enabled: true, auth_mode: "open", vlan_id: 20, visible: true }
+
+auto_vpn:
+  mode: "spoke"
+  subnets_to_advertise:
+    - "10.99.10.0/24"
+    - "10.99.30.0/24"
+
+proxmox:
+  vmid_base: 290
+  storage: "local-lvm"
+  bridge: "vmbr0"
+  vlan_tag: 4
+
+services:
+  dns_primary:   { enabled: true,  ip: "10.99.30.10", vlan: "servers" }
+  dns_secondary: { enabled: true,  ip: "10.99.30.11", vlan: "servers" }
+  proxy:         { enabled: true,  ip: "10.99.30.20", vlan: "servers" }
+  fileserver:    { enabled: true,  ip: "10.99.30.30", vlan: "servers" }
+  radius:        { enabled: true,  ip: "10.99.30.40", vlan: "servers" }
+  intranet:      { enabled: true,  ip: "10.99.30.50", vlan: "servers" }
+  web_public:    { enabled: false, ip: "10.99.40.10", vlan: "dmz" }
+
+public_exposure:
+  enabled: false
+  public_hostname: "www.bitpath.it"
+  nat_rule: { type: "1to1", public_port: 443, internal_port: 443, protocol: "tcp", target_service: "web_public" }
+
+firewall_policy:
+  template: "standard_branch"

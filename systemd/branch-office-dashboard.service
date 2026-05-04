@@ -1,0 +1,22 @@
+[Unit]
+Description=Cisco Branch IaC Demo — Control Dashboard
+After=network.target
+Documentation=https://github.com/<you>/cisco-branch-iac-demo
+
+[Service]
+Type=simple
+User=controller
+Group=controller
+WorkingDirectory=/home/controller/cisco-branch-iac-demo
+EnvironmentFile=/home/controller/cisco-branch-iac-demo/.env
+ExecStart=/home/controller/cisco-branch-iac-demo/infra-env/bin/python -m streamlit run \
+  /home/controller/cisco-branch-iac-demo/app.py \
+  --server.address 0.0.0.0 \
+  --server.port 8501 \
+  --server.sslCertFile /home/controller/cisco-branch-iac-demo/cert.pem \
+  --server.sslKeyFile  /home/controller/cisco-branch-iac-demo/key.pem
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
