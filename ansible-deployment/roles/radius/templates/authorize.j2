@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+# Branch: {{ branch.metadata.display_name }}
+# User database (PAP for demo; production would use EAP-TLS / MSCHAPv2 against AD)
+
+{% for u in radius_users %}
+{{ u.username }}  Cleartext-Password := "{{ u.password }}"
+    Reply-Message := "Welcome {{ u.username }} (group: {{ u.group }})"
+
+{% endfor %}

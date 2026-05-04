@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+services:
+  web-public:
+    container_name: web-public
+    image: {{ web_public_image }}
+    restart: unless-stopped
+    ports:
+      - "{{ web_public_port }}:80"
+    volumes:
+      - "{{ web_public_data_dir }}/html:/usr/share/nginx/html:ro"

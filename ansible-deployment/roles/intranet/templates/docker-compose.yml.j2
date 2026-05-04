@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+services:
+  intranet:
+    container_name: intranet
+    image: {{ intranet_image }}
+    restart: unless-stopped
+    ports:
+      - "{{ intranet_port }}:80"
+    volumes:
+      - "{{ intranet_data_dir }}/html:/usr/share/nginx/html:ro"

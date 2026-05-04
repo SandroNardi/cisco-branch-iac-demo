@@ -1,0 +1,15 @@
+# {{ ansible_managed }}
+# Branch: {{ branch.metadata.display_name }}
+#
+# BlastRADIUS (CVE-2024-3596) mitigation:
+# require_message_authenticator = yes on EVERY client.
+
+{% for client in radius_clients %}
+client {{ client.name }} {
+    ipaddr = {{ client.ip }}
+    secret = {{ client.secret }}
+    require_message_authenticator = yes
+    nas_type = cisco
+}
+
+{% endfor %}

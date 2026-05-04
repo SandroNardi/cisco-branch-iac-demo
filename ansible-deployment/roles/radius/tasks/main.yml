@@ -1,0 +1,49 @@
+---
+- name: "Install FreeRADIUS"
+  ansible.builtin.apt:
+    name: "{{ radius_packages }}"
+    state: present
+  become: true
+
+- name: "Deploy clients.conf (BlastRADIUS-hardened)"
+  ansible.builtin.template:
+    src: clients.conf.j2
+    dest: "{{ radius_config_dir }}/clients.conf"
+    owner: freerad
+    group: freerad
+    mode: "0640"
+    backup: true
+  become: true
+  notify: restart freeradius
+
+- name: "Deploy users file"
+  ansible.builtin.template:
+    src: authorize.j2
+    dest: "{{ radius_config_dir }}/mods-config/files/authorize"
+    owner: freerad
+    group: freerad
+    mode: "0640"
+    backup: true
+  become: true
+  notify: restart freeradius
+
+- name: "Ensure FreeRADIUS is enabled and running"
+  ansible.builtin.systemd:
+    name: freeradius
+    enabled: true
+    state: started
+  become: true
+
+- name: "Flush handlers to apply config immediately"
+  ansible.builtin.meta: flush_handlers
+
+- name: "Verify RADIUS is listening on UDP 1812"
+  ansible.builtin.shell: "ss -ulnp | grep ':1812'"
+  register: radius_listen
+  changed_when: false
+  failed_when: radius_listen.rc != 0
+  become: true
+
+- name: "Show listening ports"
+  ansible.builtin.debug:
+    msg: "{{ radius_listen.stdout_lines }}"

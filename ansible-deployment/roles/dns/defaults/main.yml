@@ -1,0 +1,20 @@
+---
+# Pi-hole configuration
+dns_pihole_image: "pihole/pihole:2024.07.0"
+dns_pihole_data_dir: "/opt/pihole"
+dns_pihole_timezone: "{{ branch.metadata.timezone | default('Europe/Rome') }}"
+dns_pihole_web_password: "{{ lookup('env', 'DNS_PIHOLE_PASSWORD') | default('PiholeAdmin!', true) }}"
+
+# Upstream resolvers (used when Pi-hole forwards queries)
+dns_upstream_servers:
+  - "1.1.1.1"
+  - "9.9.9.9"
+
+# Docker packages
+dns_docker_packages:
+  - docker.io
+  - docker-compose-v2
+
+# Custom DNS records — computed from branch YAML
+# These will be generated in tasks/main.yml based on the proxy IP,
+# so *.bitpath.it resolves to the proxy which then routes to services.

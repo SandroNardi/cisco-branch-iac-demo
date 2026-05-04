@@ -1,0 +1,8 @@
+---
+intranet_packages:
+  - docker.io
+  - docker-compose-v2
+
+intranet_data_dir: "/opt/intranet"
+intranet_image: "nginx:alpine"
+intranet_port: 80

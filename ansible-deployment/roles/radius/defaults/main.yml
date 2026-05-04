@@ -1,0 +1,24 @@
+---
+radius_packages:
+  - freeradius
+  - freeradius-utils
+
+radius_client_secret: "{{ lookup('env', 'DEFAULT_RADIUS_CLIENT_SECRET') | default('Secret123!', true) }}"
+radius_user_password: "{{ lookup('env', 'DEFAULT_RADIUS_USER_PASSWORD') | default('RadiusUser!', true) }}"
+
+# RADIUS clients — the Meraki MX on the corporate VLAN
+radius_clients:
+  - name: "meraki-mx-corp"
+    ip: "{{ branch.network.vlans.corporate.appliance_ip }}"
+    secret: "{{ radius_client_secret }}"
+  - name: "corporate-subnet"
+    ip: "{{ branch.network.vlans.corporate.subnet }}"
+    secret: "{{ radius_client_secret }}"
+
+# Demo users
+radius_users:
+  - { username: "jdoe",   password: "{{ radius_user_password }}", group: "employees" }
+  - { username: "asmith", password: "{{ radius_user_password }}", group: "employees" }
+  - { username: "itadmin", password: "{{ radius_user_password }}", group: "admins" }
+
+radius_config_dir: /etc/freeradius/3.0

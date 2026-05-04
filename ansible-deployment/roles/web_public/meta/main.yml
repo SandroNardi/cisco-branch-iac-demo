@@ -1,0 +1,7 @@
+galaxy_info:
+  author: Cisco Branch IaC Demo
+  description: Public DMZ web server (marketing site)
+  license: MIT
+  min_ansible_version: "2.17"
+dependencies:
+  - role: common

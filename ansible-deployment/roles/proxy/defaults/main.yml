@@ -1,0 +1,11 @@
+---
+proxy_packages:
+  - nginx
+  - openssl
+
+proxy_ssl_dir: /etc/nginx/ssl
+proxy_domain: "{{ branch.public_exposure.public_hostname | regex_replace('^www\\.', '') }}"
+
+# Route table — generated from branch config
+# Each entry: { subdomain, backend_ip, backend_port }
+# Computed in tasks/main.yml

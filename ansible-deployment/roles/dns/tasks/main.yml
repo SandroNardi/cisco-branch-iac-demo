@@ -1,0 +1,70 @@
+---
+- name: "Install Docker"
+  ansible.builtin.apt:
+    name: "{{ dns_docker_packages }}"
+    state: present
+  become: true
+
+- name: "Ensure Docker is running"
+  ansible.builtin.systemd:
+    name: docker
+    enabled: true
+    state: started
+  become: true
+
+- name: "Disable systemd-resolved (Pi-hole needs port 53)"
+  ansible.builtin.systemd:
+    name: systemd-resolved
+    enabled: false
+    state: stopped
+  become: true
+  failed_when: false
+
+- name: "Replace /etc/resolv.conf to avoid resolved loop"
+  ansible.builtin.copy:
+    content: |
+      nameserver {{ dns_upstream_servers[0] }}
+      nameserver {{ dns_upstream_servers[1] }}
+    dest: /etc/resolv.conf
+    owner: root
+    group: root
+    mode: "0644"
+    force: true
+  become: true
+
+- name: "Create Pi-hole data directory"
+  ansible.builtin.file:
+    path: "{{ dns_pihole_data_dir }}"
+    state: directory
+    mode: "0755"
+  become: true
+
+- name: "Compute custom DNS records from branch config"
+  ansible.builtin.set_fact:
+    dns_custom_records:
+      - { host: "intranet.{{ branch.public_exposure.public_hostname | regex_replace('^www\\.', '') }}", ip: "{{ branch.services.proxy.ip }}" }
+      - { host: "files.{{ branch.public_exposure.public_hostname | regex_replace('^www\\.', '') }}", ip: "{{ branch.services.proxy.ip }}" }
+      - { host: "proxy.{{ branch.public_exposure.public_hostname | regex_replace('^www\\.', '') }}", ip: "{{ branch.services.proxy.ip }}" }
+      - { host: "{{ branch.public_exposure.public_hostname }}", ip: "{{ branch.services.proxy.ip }}" }
+
+- name: "Deploy docker-compose.yml for Pi-hole"
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ dns_pihole_data_dir }}/docker-compose.yml"
+    mode: "0644"
+  become: true
+  notify: restart pihole
+
+- name: "Start Pi-hole container"
+  ansible.builtin.shell: "docker compose -f {{ dns_pihole_data_dir }}/docker-compose.yml up -d"
+  become: true
+  args:
+    chdir: "{{ dns_pihole_data_dir }}"
+
+- name: "Wait for Pi-hole DNS to respond"
+  ansible.builtin.wait_for:
+    host: "127.0.0.1"
+    port: 53
+    delay: 5
+    timeout: 60
+  failed_when: false

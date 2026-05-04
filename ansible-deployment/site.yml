@@ -1,8 +1,19 @@
 ---
 # ============================================================
 # Master playbook — full branch configuration
-# Currently includes: fileserver only (Phase 4A)
-# Phase 4B will add: dns, proxy, radius, intranet, web_public
 # ============================================================
-- name: "Import fileserver deployment"
-  ansible.builtin.import_playbook: playbooks/deploy_fileserver.yml
+# Execution order (dependency-aware):
+#   1. DNS          — foundation for name resolution
+#   2. Proxy        — routing layer (referenced by DNS records)
+#   3. Fileserver   — core corporate service
+#   4. RADIUS       — network auth
+#   5. Intranet     — internal portal (routed via proxy)
+#   6. Web Public   — DMZ-facing site
+# ============================================================
+
+- ansible.builtin.import_playbook: playbooks/deploy_dns.yml
+- ansible.builtin.import_playbook: playbooks/deploy_proxy.yml
+- ansible.builtin.import_playbook: playbooks/deploy_fileserver.yml
+- ansible.builtin.import_playbook: playbooks/deploy_radius.yml
+- ansible.builtin.import_playbook: playbooks/deploy_intranet.yml
+- ansible.builtin.import_playbook: playbooks/deploy_web_public.yml
