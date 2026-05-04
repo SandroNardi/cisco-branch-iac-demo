@@ -1,0 +1,9 @@
+# ============================================================
+# Branch variables loader
+# Expects -e branch_name=<name> on the command line
+# (defaults to BRANCH_NAME env var or 'milan').
+# ============================================================
+
+branch_name: "{{ lookup('env', 'BRANCH_NAME') | default('milan', true) }}"
+
+branches_dir: "{{ playbook_dir }}/../../branches"

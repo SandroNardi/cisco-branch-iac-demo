@@ -1,0 +1,57 @@
+---
+# ============================================================
+# Deploy the fileserver for a branch
+# Usage:
+#   cd ansible-deployment
+#   ansible-playbook playbooks/deploy_fileserver.yml \
+#       -e branch_name=milan
+# ============================================================
+
+- name: "PREFLIGHT | Wait for SSH on fileserver"
+  hosts: fileserver
+  gather_facts: false
+  tasks:
+    - name: "Wait for SSH"
+      ansible.builtin.wait_for_connection:
+        delay: 3
+        timeout: 600
+        sleep: 5
+
+- name: "Deploy fileserver"
+  hosts: fileserver
+  become: false
+  vars:
+    branch_name: "{{ lookup('env', 'BRANCH_NAME') | default('milan', true) }}"
+  pre_tasks:
+    - name: "Load branch definition"
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../../branches/{{ branch_name }}.yml"
+        name: branch
+
+    - name: "Load branch secrets (if present)"
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../../branches/{{ branch_name }}.secrets.yml"
+        name: branch_secrets
+      failed_when: false
+      ignore_errors: true
+
+    - name: "Announce"
+      ansible.builtin.debug:
+        msg: "Deploying fileserver for branch '{{ branch.metadata.display_name }}' → {{ branch.services.fileserver.ip }}"
+  roles:
+    - fileserver
+
+- name: "POSTFLIGHT | Verify shares"
+  hosts: fileserver
+  become: true
+  gather_facts: false
+  tasks:
+    - name: "List Samba shares"
+      ansible.builtin.command: smbclient -L localhost -N
+      register: smbclient_out
+      changed_when: false
+      failed_when: false
+
+    - name: "Show discovered shares"
+      ansible.builtin.debug:
+        msg: "{{ smbclient_out.stdout_lines | default(['(smbclient returned no output)']) }}"

@@ -1,0 +1,9 @@
+common_base_packages:
+  - curl
+  - ca-certificates
+  - gnupg
+  - vim
+  - htop
+  - net-tools
+  - dnsutils
+  - chrony

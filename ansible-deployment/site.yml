@@ -1,0 +1,8 @@
+---
+# ============================================================
+# Master playbook — full branch configuration
+# Currently includes: fileserver only (Phase 4A)
+# Phase 4B will add: dns, proxy, radius, intranet, web_public
+# ============================================================
+- name: "Import fileserver deployment"
+  ansible.builtin.import_playbook: playbooks/deploy_fileserver.yml

@@ -1,0 +1,36 @@
+# ============================================================
+# {{ ansible_managed }}
+# Branch: {{ branch.metadata.display_name }} ({{ branch.metadata.name }})
+# ============================================================
+
+[global]
+   workgroup = {{ fileserver_workgroup }}
+   netbios name = {{ fileserver_netbios_name }}
+   server string = {{ fileserver_server_string }}
+   security = user
+   map to guest = never
+   server role = standalone server
+   passdb backend = tdbsam
+   log file = /var/log/samba/log.%m
+   max log size = 1000
+   logging = file
+   panic action = /usr/share/samba/panic-action %d
+   encrypt passwords = true
+   smb encrypt = desired
+   client min protocol = SMB2
+   server min protocol = SMB2
+
+{% for dept in fileserver_departments %}
+[{{ dept.name }}]
+   comment = {{ dept.comment }}
+   path = {{ dept.share_path }}
+   browseable = yes
+   read only = no
+   create mask = 0660
+   directory mask = 2770
+   force group = {{ dept.group }}
+   valid users = @{{ dept.group }}
+   inherit permissions = yes
+   inherit acls = yes
+
+{% endfor %}

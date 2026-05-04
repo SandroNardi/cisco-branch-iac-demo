@@ -1,0 +1,130 @@
+---
+- name: "Install Samba packages"
+  ansible.builtin.apt:
+    name: "{{ fileserver_packages }}"
+    state: present
+  become: true
+
+- name: "Install Avahi (optional)"
+  ansible.builtin.apt:
+    name: "{{ fileserver_avahi_packages }}"
+    state: present
+  become: true
+  when: fileserver_enable_avahi
+
+- name: "Create share root"
+  ansible.builtin.file:
+    path: "{{ fileserver_shares_root }}"
+    state: directory
+    mode: "0755"
+  become: true
+
+- name: "Create department groups"
+  ansible.builtin.group:
+    name: "{{ item.group }}"
+    state: present
+  loop: "{{ fileserver_departments }}"
+  loop_control:
+    label: "{{ item.group }}"
+  become: true
+
+- name: "Create department share directories"
+  ansible.builtin.file:
+    path: "{{ item.share_path }}"
+    state: directory
+    owner: root
+    group: "{{ item.group }}"
+    mode: "2770"
+  loop: "{{ fileserver_departments }}"
+  loop_control:
+    label: "{{ item.name }}"
+  become: true
+
+- name: "Create demo system users"
+  ansible.builtin.user:
+    name: "{{ item.demo_user }}"
+    group: "{{ item.group }}"
+    shell: /usr/sbin/nologin
+    create_home: false
+    state: present
+  loop: "{{ fileserver_departments }}"
+  loop_control:
+    label: "{{ item.demo_user }}"
+  become: true
+
+- name: "Check which Samba users already exist"
+  ansible.builtin.command: "pdbedit -L -u {{ item.demo_user }}"
+  register: samba_user_check
+  loop: "{{ fileserver_departments }}"
+  loop_control:
+    label: "{{ item.demo_user }}"
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: "Add Samba users (idempotent)"
+  ansible.builtin.shell: |
+    (echo '{{ fileserver_demo_user_password }}'; echo '{{ fileserver_demo_user_password }}') \
+      | smbpasswd -s -a {{ item.item.demo_user }}
+  loop: "{{ samba_user_check.results }}"
+  loop_control:
+    label: "{{ item.item.demo_user }}"
+  when: item.rc != 0
+  no_log: true
+  become: true
+
+- name: "Deploy smb.conf"
+  ansible.builtin.template:
+    src: smb.conf.j2
+    dest: /etc/samba/smb.conf
+    owner: root
+    group: root
+    mode: "0644"
+    backup: true
+    validate: "testparm -s %s"
+  become: true
+  notify:
+    - restart smbd
+    - restart nmbd
+
+- name: "Ensure Samba services are enabled and running"
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop:
+    - smbd
+    - nmbd
+  become: true
+
+- name: "Ensure Avahi is running (optional)"
+  ansible.builtin.systemd:
+    name: avahi-daemon
+    enabled: true
+    state: started
+  become: true
+  when: fileserver_enable_avahi
+
+- name: "Open firewall for Samba (ufw if present)"
+  ansible.builtin.ufw:
+    rule: allow
+    name: Samba
+  become: true
+  failed_when: false
+
+- name: "Create a README in each share to confirm deployment"
+  ansible.builtin.copy:
+    dest: "{{ item.share_path }}/README.txt"
+    content: |
+      {{ item.comment }}
+      Branch: {{ branch.metadata.display_name }}
+      Deployed: {{ ansible_date_time.iso8601 }}
+      Access: members of '{{ item.group }}'
+    owner: root
+    group: "{{ item.group }}"
+    mode: "0664"
+    force: false
+  loop: "{{ fileserver_departments }}"
+  loop_control:
+    label: "{{ item.name }}"
+  become: true
