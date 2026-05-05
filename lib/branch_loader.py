@@ -1,5 +1,6 @@
 """
-branch_loader.py — Load, validate, and merge branch YAML definitions.
+branch_loader.py — Load, validate, merge branch YAML definitions.
+Supports external (off-branch) VLANs for central services architecture.
 """
 from __future__ import annotations
 
@@ -25,6 +26,10 @@ class VLAN(BaseModel):
     appliance_ip: str
     dhcp_enabled: bool = True
     dns_mode: Literal["upstream", "google_dns", "custom"] = "upstream"
+    dns_custom_servers: list[str] = []
+    # If True, this VLAN is NOT created in the branch Meraki network.
+    # It exists elsewhere (e.g., HQ) and is reached via AutoVPN.
+    external: bool = False
 
     @field_validator("subnet")
     @classmethod
@@ -38,6 +43,21 @@ class VLAN(BaseModel):
         ipaddress.IPv4Address(v)
         return v
 
+    @field_validator("dns_custom_servers")
+    @classmethod
+    def _check_dns_servers(cls, v: list[str]) -> list[str]:
+        for ip in v:
+            ipaddress.IPv4Address(ip)
+        return v
+
+    @model_validator(mode="after")
+    def _custom_requires_servers(self):
+        if self.dns_mode == "custom" and not self.dns_custom_servers:
+            raise ValueError(
+                f"VLAN with dns_mode='custom' must provide dns_custom_servers"
+            )
+        return self
+
 
 class Network(BaseModel):
     supernet: str
@@ -50,13 +70,17 @@ class Network(BaseModel):
         return v
 
     @model_validator(mode="after")
-    def _vlans_in_supernet(self):
+    def _local_vlans_in_supernet(self):
+        """Only LOCAL (non-external) VLANs must fit inside the supernet.
+        External VLANs (HQ subnets) can be anywhere."""
         super_net = ipaddress.IPv4Network(self.supernet)
         for name, vlan in self.vlans.items():
+            if vlan.external:
+                continue  # skip supernet check for external VLANs
             vlan_net = ipaddress.IPv4Network(vlan.subnet)
             if not vlan_net.subnet_of(super_net):
                 raise ValueError(
-                    f"VLAN '{name}' subnet {vlan.subnet} is not within supernet {self.supernet}"
+                    f"Local VLAN '{name}' subnet {vlan.subnet} is not within supernet {self.supernet}"
                 )
         return self
 
@@ -108,31 +132,30 @@ class Service(BaseModel):
 class Services(BaseModel):
     dns_primary: Service
     dns_secondary: Service
-    proxy: Service
-    fileserver: Service
     radius: Service
     intranet: Service
-    web_public: Service
-
-
-class NatRule(BaseModel):
-    type: Literal["1to1", "port_forward"]
-    public_port: int = Field(..., ge=1, le=65535)
-    internal_port: int = Field(..., ge=1, le=65535)
-    protocol: Literal["tcp", "udp"]
-    target_service: str
 
 
 class PublicExposure(BaseModel):
     enabled: bool = False
     public_hostname: str
-    nat_rule: NatRule
 
 
 class FirewallPolicy(BaseModel):
     template: Literal["standard_branch", "strict", "open"] = "standard_branch"
     custom_rules: list = []
 
+
+
+
+class MxPort(BaseModel):
+    number: int = Field(..., ge=1, le=24)
+    enabled: bool = True
+    type: Literal["access", "trunk"] = "trunk"
+    native_vlan: int = Field(1, ge=1, le=4094)
+    allowed_vlans: str = "all"
+    drop_untagged_traffic: bool = False
+    access_policy: Optional[str] = None
 
 class MerakiConfig(BaseModel):
     network_name: str
@@ -143,7 +166,6 @@ class MerakiConfig(BaseModel):
 
 
 class Credentials(BaseModel):
-    fileserver_admin_password: Optional[str] = None
     radius_client_secret: Optional[str] = None
     radius_user_password: Optional[str] = None
 
@@ -159,6 +181,7 @@ class Branch(BaseModel):
     public_exposure: PublicExposure
     firewall_policy: FirewallPolicy
     credentials: Credentials = Credentials()
+    mx_ports: list[MxPort] = []
 
     @model_validator(mode="after")
     def _cross_checks(self):
@@ -168,8 +191,13 @@ class Branch(BaseModel):
                 raise ValueError(
                     f"SSID '{ssid.name}' references VLAN {ssid.vlan_id} which is not defined"
                 )
-        for svc_name in ["dns_primary", "dns_secondary", "proxy", "fileserver",
-                         "radius", "intranet", "web_public"]:
+            # SSIDs cannot target external VLANs
+            target = next((v for v in self.network.vlans.values() if v.id == ssid.vlan_id), None)
+            if target and target.external:
+                raise ValueError(
+                    f"SSID '{ssid.name}' cannot target external VLAN {ssid.vlan_id}"
+                )
+        for svc_name in ["dns_primary", "dns_secondary", "radius", "intranet"]:
             svc = getattr(self.services, svc_name)
             if svc.vlan not in self.network.vlans:
                 raise ValueError(
@@ -181,12 +209,6 @@ class Branch(BaseModel):
                     f"Service '{svc_name}' IP {svc.ip} is not inside VLAN '{svc.vlan}' "
                     f"subnet {vlan_net}"
                 )
-        if self.public_exposure.enabled:
-            target = self.public_exposure.nat_rule.target_service
-            if not hasattr(self.services, target):
-                raise ValueError(f"NAT target service '{target}' does not exist")
-            if not getattr(self.services, target).enabled:
-                raise ValueError(f"NAT target '{target}' is disabled")
         return self
 
 

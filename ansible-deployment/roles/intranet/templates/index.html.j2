@@ -17,28 +17,27 @@
   <main class="container mx-auto px-6 py-10">
     <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
       <div class="bg-white p-6 rounded-xl shadow hover:shadow-md transition">
-        <h3 class="text-xl font-semibold text-slate-800 mb-2">📁 File Shares</h3>
+        <h3 class="text-xl font-semibold text-slate-800 mb-2">🌐 Internal DNS</h3>
         <p class="text-slate-600 text-sm mb-3">
-          Access departmental shares: Finance, HR, IT.
+          HA Pi-hole resolvers for the Acme Corp domain.
         </p>
-        <code class="text-xs text-slate-500">\\{{ branch.services.fileserver.ip }}\finance</code>
+        <code class="text-xs text-slate-500">{{ branch.services.dns_primary.ip }} / {{ branch.services.dns_secondary.ip }}</code>
       </div>
 
       <div class="bg-white p-6 rounded-xl shadow hover:shadow-md transition">
-        <h3 class="text-xl font-semibold text-slate-800 mb-2">📶 Corporate Wi-Fi</h3>
+        <h3 class="text-xl font-semibold text-slate-800 mb-2">🔐 Network Access</h3>
         <p class="text-slate-600 text-sm mb-3">
-          Connect via 802.1X using your corporate credentials.
+          802.1X authentication via FreeRADIUS.
         </p>
         <code class="text-xs text-slate-500">SSID: Corp-Employee-{{ branch.metadata.name | capitalize }}</code>
       </div>
 
       <div class="bg-white p-6 rounded-xl shadow hover:shadow-md transition">
-        <h3 class="text-xl font-semibold text-slate-800 mb-2">🌐 Public Site</h3>
+        <h3 class="text-xl font-semibold text-slate-800 mb-2">📶 Guest Network</h3>
         <p class="text-slate-600 text-sm mb-3">
-          Our external presence, hosted from this branch.
+          Separate VLAN for visitors, internet-only.
         </p>
-        <a href="https://{{ branch.public_exposure.public_hostname }}"
-           class="text-blue-600 text-sm hover:underline">{{ branch.public_exposure.public_hostname }}</a>
+        <code class="text-xs text-slate-500">SSID: Corp-Guest-{{ branch.metadata.name | capitalize }}</code>
       </div>
     </section>
 
@@ -47,14 +46,14 @@
       <dl class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
         <div><dt class="text-slate-500">Location</dt><dd class="font-medium">{{ branch.metadata.location }}</dd></div>
         <div><dt class="text-slate-500">Timezone</dt><dd class="font-medium">{{ branch.metadata.timezone }}</dd></div>
-        <div><dt class="text-slate-500">Network</dt><dd class="font-medium">{{ branch.network.supernet }}</dd></div>
-        <div><dt class="text-slate-500">Owner</dt><dd class="font-medium">{{ branch.metadata.owner }}</dd></div>
+        <div><dt class="text-slate-500">Corporate VLAN</dt><dd class="font-medium">{{ branch.network.vlans.corporate.subnet }}</dd></div>
+        <div><dt class="text-slate-500">Servers VLAN</dt><dd class="font-medium">{{ branch.network.vlans.servers.subnet }}</dd></div>
       </dl>
     </section>
   </main>
 
   <footer class="mt-10 py-6 text-center text-sm text-slate-500">
-    Deployed via Cisco Branch IaC Demo &middot; Generated {{ ansible_date_time.iso8601 | default('now') }}
+    Acme Corp &middot; Deployed via Cisco Branch IaC Demo
   </footer>
 </body>
 </html>

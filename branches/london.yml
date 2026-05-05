@@ -13,10 +13,28 @@ meraki:
 network:
   supernet: "10.22.0.0/16"
   vlans:
-    corporate: { id: 10, subnet: "10.22.10.0/24", appliance_ip: "10.22.10.1", dhcp_enabled: true, dns_mode: "upstream" }
-    guest:     { id: 20, subnet: "10.22.20.0/24", appliance_ip: "10.22.20.1", dhcp_enabled: true, dns_mode: "google_dns" }
-    servers:   { id: 30, subnet: "10.22.30.0/24", appliance_ip: "10.22.30.1", dhcp_enabled: true, dns_mode: "upstream" }
-    dmz:       { id: 40, subnet: "10.22.40.0/24", appliance_ip: "10.22.40.1", dhcp_enabled: true, dns_mode: "google_dns" }
+    corporate:
+      id: 10
+      subnet: "10.22.10.0/24"
+      appliance_ip: "10.22.10.1"
+      dhcp_enabled: true
+      dns_mode: "custom"
+      dns_custom_servers: ["10.250.50.10", "10.250.50.11"]
+      external: false
+    guest:
+      id: 20
+      subnet: "10.22.20.0/24"
+      appliance_ip: "10.22.20.1"
+      dhcp_enabled: true
+      dns_mode: "google_dns"
+      external: false
+    servers:
+      id: 50
+      subnet: "10.250.50.0/24"
+      appliance_ip: "10.250.50.1"
+      dhcp_enabled: false
+      dns_mode: "upstream"
+      external: true
 
 wireless:
   ssids:
@@ -27,27 +45,32 @@ auto_vpn:
   mode: "spoke"
   subnets_to_advertise:
     - "10.22.10.0/24"
-    - "10.22.30.0/24"
 
 proxmox:
   vmid_base: 220
   storage: "local-lvm"
   bridge: "vmbr0"
-  vlan_tag: 4
+  vlan_tag: 50
 
 services:
-  dns_primary:   { enabled: true,  ip: "10.22.30.10", vlan: "servers" }
-  dns_secondary: { enabled: true,  ip: "10.22.30.11", vlan: "servers" }
-  proxy:         { enabled: true,  ip: "10.22.30.20", vlan: "servers" }
-  fileserver:    { enabled: true,  ip: "10.22.30.30", vlan: "servers" }
-  radius:        { enabled: true,  ip: "10.22.30.40", vlan: "servers" }
-  intranet:      { enabled: true,  ip: "10.22.30.50", vlan: "servers" }
-  web_public:    { enabled: false, ip: "10.22.40.10", vlan: "dmz" }
+  dns_primary:   { enabled: true, ip: "10.250.50.10", vlan: "servers" }
+  dns_secondary: { enabled: true, ip: "10.250.50.11", vlan: "servers" }
+  radius:        { enabled: true, ip: "10.250.50.40", vlan: "servers" }
+  intranet:      { enabled: true, ip: "10.250.50.50", vlan: "servers" }
 
 public_exposure:
   enabled: false
-  public_hostname: "www.bitpath.it"
-  nat_rule: { type: "1to1", public_port: 443, internal_port: 443, protocol: "tcp", target_service: "web_public" }
+  public_hostname: "acme-corp.com"
 
 firewall_policy:
   template: "standard_branch"
+
+# MX appliance port configuration
+# Port 5 trunked to Proxmox / uplink switch
+mx_ports:
+  - number: 5
+    enabled: true
+    type: "trunk"
+    native_vlan: 1
+    allowed_vlans: "all"
+    drop_untagged_traffic: false

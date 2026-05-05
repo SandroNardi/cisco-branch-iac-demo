@@ -68,3 +68,9 @@ logs/
 .pytest_cache/
 .coverage
 htmlcov/
+
+# ---- Phase setup scripts (local use only) ----
+phase*.sh
+setup.sh
+bootstrap.sh
+EOF

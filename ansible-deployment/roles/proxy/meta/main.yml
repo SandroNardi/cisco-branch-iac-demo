@@ -1,7 +1,0 @@
-galaxy_info:
-  author: Cisco Branch IaC Demo
-  description: Nginx reverse proxy with dynamic branch-aware routing
-  license: MIT
-  min_ansible_version: "2.17"
-dependencies:
-  - role: common

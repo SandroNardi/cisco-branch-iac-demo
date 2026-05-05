@@ -1,4 +1,0 @@
----
-- name: restart web_public
-  ansible.builtin.shell: "docker compose -f {{ web_public_data_dir }}/docker-compose.yml restart"
-  become: true

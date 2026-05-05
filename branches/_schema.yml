@@ -1,66 +1,51 @@
 # ============================================================
-# BRANCH SCHEMA REFERENCE
+# BRANCH SCHEMA REFERENCE — central services architecture
 # ============================================================
 metadata:
-  name: string
-  display_name: string
-  location: string
-  timezone: string
-  owner: string
+  name, display_name, location, timezone, owner
 
 meraki:
-  network_name: string
-  network_tags: list[string]
-  product_types: list[string]
+  network_name, network_tags, product_types
 
 network:
-  supernet: cidr
+  supernet: cidr                  # covers branch-local VLANs only (not external)
   vlans:
-    <vlan_name>:
+    <name>:
       id: int
       subnet: cidr
       appliance_ip: ip
       dhcp_enabled: bool
       dns_mode: "upstream" | "google_dns" | "custom"
+      dns_custom_servers: list[ip]   # only if dns_mode == "custom"
+      external: bool                 # true = VLAN lives outside branch (e.g., HQ)
+                                     # Terraform will NOT create it in branch Meraki
+                                     # Used for VM placement + bookkeeping only
 
 wireless:
-  ssids:
-    - number: int (0-14)
-      name: string
-      enabled: bool
-      auth_mode: "open" | "psk" | "8021x-radius"
-      vlan_id: int
-      visible: bool
+  ssids: [...]
 
 auto_vpn:
   mode: "spoke" | "hub" | "none"
-  subnets_to_advertise: list[cidr]
+  subnets_to_advertise: list[cidr]    # branch-local subnets only
 
 proxmox:
-  vmid_base: int
-  storage: string
-  bridge: string
-  vlan_tag: int
+  vmid_base, storage, bridge, vlan_tag
 
 services:
-  dns_primary:   { enabled: bool, ip: ip, vlan: string }
-  dns_secondary: { enabled: bool, ip: ip, vlan: string }
-  proxy:         { enabled: bool, ip: ip, vlan: string }
-  fileserver:    { enabled: bool, ip: ip, vlan: string }
-  radius:        { enabled: bool, ip: ip, vlan: string }
-  intranet:      { enabled: bool, ip: ip, vlan: string }
-  web_public:    { enabled: bool, ip: ip, vlan: string }
+  dns_primary, dns_secondary, radius, intranet
+    # Can reference external VLAN (e.g., "servers" at HQ via AutoVPN)
 
 public_exposure:
-  enabled: bool
-  public_hostname: string
-  nat_rule:
-    type: "1to1" | "port_forward"
-    public_port: int
-    internal_port: int
-    protocol: "tcp" | "udp"
-    target_service: string
+  enabled, public_hostname
 
 firewall_policy:
-  template: "standard_branch" | "strict" | "open"
-  custom_rules: list
+  template
+
+mx_ports:
+  - number: int                   # physical port number on the MX (e.g., 5)
+    enabled: bool                 # port up/down
+    type: "access" | "trunk"
+    native_vlan: int              # native VLAN (trunk) or access VLAN (access)
+    allowed_vlans: string         # "all" or comma-separated list, e.g. "10,20,50"
+    drop_untagged_traffic: bool   # drop untagged traffic (trunk mode only)
+    access_policy: string         # optional, access mode only

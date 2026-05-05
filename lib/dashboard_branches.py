@@ -64,8 +64,7 @@ def render_branches_tab():
             st.write(f"**{ssid.name}** — VLAN {ssid.vlan_id} — auth: `{ssid.auth_mode}`")
 
     with st.expander("🖥️ Services"):
-        for svc_name in ["dns_primary", "dns_secondary", "proxy", "fileserver",
-                         "radius", "intranet", "web_public"]:
+        for svc_name in ["dns_primary", "dns_secondary", "radius", "intranet"]:
             svc = getattr(branch.services, svc_name)
             status = "✅" if svc.enabled else "⬜"
             st.write(f"{status} **{svc_name}** — `{svc.ip}` on VLAN `{svc.vlan}`")

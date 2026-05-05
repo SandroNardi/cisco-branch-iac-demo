@@ -42,10 +42,7 @@
 - name: "Compute custom DNS records from branch config"
   ansible.builtin.set_fact:
     dns_custom_records:
-      - { host: "intranet.{{ branch.public_exposure.public_hostname | regex_replace('^www\\.', '') }}", ip: "{{ branch.services.proxy.ip }}" }
-      - { host: "files.{{ branch.public_exposure.public_hostname | regex_replace('^www\\.', '') }}", ip: "{{ branch.services.proxy.ip }}" }
-      - { host: "proxy.{{ branch.public_exposure.public_hostname | regex_replace('^www\\.', '') }}", ip: "{{ branch.services.proxy.ip }}" }
-      - { host: "{{ branch.public_exposure.public_hostname }}", ip: "{{ branch.services.proxy.ip }}" }
+      - { host: "intranet.acme-corp.com", ip: "{{ branch.services.intranet.ip }}" }
 
 - name: "Deploy docker-compose.yml for Pi-hole"
   ansible.builtin.template:
